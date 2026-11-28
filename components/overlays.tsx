@@ -19,7 +19,8 @@ export function Overlays() {
             {s.cartOpen && (
                 <CartDrawer
                     lines={s.lines} count={s.count} total={s.total} locale={s.locale} t={s.t}
-                    offerExpired={s.offerExpired} submitted={s.submitted}
+                    offerExpired={s.offerExpired} submitted={s.submitted} orderError={s.orderError}
+                    isSubmitting={s.isSubmitting} orderId={s.orderId}
                     dispatch={s.dispatch} onClose={() => s.setCartOpen(false)} onSubmit={s.placeOrder}
                 />
             )}

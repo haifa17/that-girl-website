@@ -2,14 +2,12 @@
 
 import { ArrowRight } from 'lucide-react'
 import OpeningOfferCountdown from '@/components/opening-offer-countdown'
-import { products } from '@/data/products'
 import { CATEGORY_KEY, FILTERS, formatPrice, unitPrice } from '@/lib/shop'
 import { useShop } from './shop-provider'
 import { ProductCard } from './product-card'
 
-export function ShopSection() {
-    const { t, locale, offerExpired, expireOffer, filter, setFilter, selectProduct } = useShop()
-    const fr = locale === 'fr'
+export function ShopSection({ products }: { products: import('@/lib/shop').Product[] }) {
+    const { t, locale, offerExpired, expireOffer, filter, setFilter } = useShop()
     const visible = filter === 'Everything' ? products : products.filter((p) => p.category === filter)
 
     return (

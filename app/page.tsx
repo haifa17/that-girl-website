@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/site-header'
 import { Footer, Hero, Newsletter, PromiseStrip, SatinAccessories, SatinGallery, SatinInfo, Story } from '@/components/static-sections'
 import { getLocale } from '@/lib/locale.server'
 import { translations } from '@/i18n/translations'
+import { getActiveProducts } from '@/lib/store'
 
 export const metadata: Metadata = {
   title: 'THAT GIRL · Active Lifestyle',
@@ -18,6 +19,10 @@ export const metadata: Metadata = {
 export default async function Page() {
   const locale = await getLocale()
   const t = translations[locale]
+  const products = await getActiveProducts()
+  const shopProducts = products.filter((product) => product.category !== 'Satin Pillowcases' && product.category !== 'Satin Accessories')
+  const pillowcaseProducts = products.filter((product) => product.category === 'Satin Pillowcases')
+  const satinAccessories = products.filter((product) => product.category === 'Satin Accessories')
 
   return (
     <ShopProvider locale={locale}>
@@ -26,7 +31,7 @@ export default async function Page() {
         <SiteHeader />
         <Hero t={t} />
         <PromiseStrip t={t} />
-        <ShopSection />
+        <ShopSection products={shopProducts} />
 
         <section className="shop-section satin-section" id="satin" aria-labelledby="satin-heading">
           <header className="satin-intro">
@@ -37,10 +42,10 @@ export default async function Page() {
 
           <section className="satin-offers-block" aria-label={t.satinOffersLabel}>
             <div className="satin-block-heading"><span className="eyebrow">{t.satinOffersLabel}</span></div>
-            <SatinGallery t={t} locale={locale} />
+            {pillowcaseProducts[0] && <SatinGallery t={t} locale={locale} product={pillowcaseProducts[0]} />}
           </section>
 
-          <SatinCustomizer />
+          {pillowcaseProducts.map((product) => <SatinCustomizer key={product.id} product={product} />) }
 
           <section className="satin-details-block" aria-labelledby="satin-details-heading">
             <header className="satin-block-heading">
@@ -50,7 +55,7 @@ export default async function Page() {
             <SatinInfo t={t} />
           </section>
 
-          <SatinAccessories t={t} />
+          <SatinAccessories t={t} products={satinAccessories} />
         </section>
 
         <Story t={t} />

@@ -1,7 +1,6 @@
 // Server components: no 'use client', no hooks, no event handlers. `t` is passed from app/page.tsx.
 import { ArrowRight } from 'lucide-react'
-import { formatPrice, Locale, ORDER_EMAIL, SATIN_PRICE } from '@/lib/shop'
-import { satinEyeMask } from '@/data/products'
+import { formatPrice, Locale, ORDER_EMAIL, Product, satinTotal } from '@/lib/shop'
 import Link from 'next/link'
 import { ProductCard } from './product-card'
 
@@ -32,31 +31,26 @@ export function PromiseStrip({ t }: { t: T }) {
     )
 }
 
-export function SatinGallery({ t, locale }: { t: T; locale: Locale }) {
-    const price = (n: number) => formatPrice(n, locale, t.comingSoon)
-    const card = (src: string, alt: string, caption?: string, amount?: number) => (
-        <figure className="satin-image-card">
-            <img src={src} alt={alt} loading="lazy" />
-            {caption && <figcaption>{caption} <strong className="satin-price">{price(amount!)}</strong></figcaption>}
-        </figure>
-    )
+export function SatinGallery({ t, locale, product }: { t: T; locale: Locale; product: Product }) {
+    const unit = product.price
+    const pair = unit === null ? null : satinTotal(2, unit)
+    const price = (value: number | null) => formatPrice(value, locale, t.comingSoon)
+    const alternateImage = product.gallery?.[0] ?? product.image
     return (
-        <>
-            <div className="satin-offer-grid" aria-label={t.satinOffersLabel}>
-                {card('/images/satin-pillowcases-21dt.jpeg', t.satinPromoAlt, t.satinOfferOne, SATIN_PRICE.pair)}
-                {card('/images/satin-pillowcase-12dt.jpeg', t.satinChampagneAlt, t.satinOfferTwo, SATIN_PRICE.single)}
-            </div>
-            {/* <SatinCustomizer /> is rendered between these two blocks by app/page.tsx */}
-        </>
+        <div className="satin-offer-grid" aria-label={t.satinOffersLabel}>
+            <figure className="satin-image-card"><img src={alternateImage} alt={t.satinPromoAlt} loading="lazy" /><figcaption>{t.satinOfferOne} <strong className="satin-price">{price(pair)}</strong></figcaption></figure>
+            <figure className="satin-image-card"><img src={product.image} alt={t.satinChampagneAlt} loading="lazy" /><figcaption>{t.satinOfferTwo} <strong className="satin-price">{price(unit)}</strong></figcaption></figure>
+        </div>
     )
 }
 
-export function SatinAccessories({ t }: { t: T }) {
+export function SatinAccessories({ t, products }: { t: T; products: Product[] }) {
+    if (products.length === 0) return null
     return (
         <section className="satin-accessories-feature" aria-labelledby="satin-accessories-heading">
             <h3 id="satin-accessories-heading" className="satin-accessories-title">{t.satinAccessoriesTitle}</h3>
             <div className="satin-accessory-grid">
-                <ProductCard product={satinEyeMask} />
+                {products.map((product) => <ProductCard key={product.id} product={product} />)}
             </div>
         </section>
     )
@@ -110,6 +104,7 @@ export function Footer({ t }: { t: T }) {
                 Instagram
             </Link>
             <Link href={`mailto:${ORDER_EMAIL}`}>{t.sayHello}</Link>
+            <Link href="/admin">Store admin</Link>
             <small>{t.copyright}</small>
         </footer>
     )

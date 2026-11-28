@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { OPENING_OFFER_ENDS_AT } from '@/components/opening-offer-countdown'
+import { OPENING_OFFER_ENDS_AT } from '@/lib/shop'
 
 /** Starts `false` so server and client render the same HTML; flips after mount (or at the deadline). */
 export function useOfferExpiry() {
