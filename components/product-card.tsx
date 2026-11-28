@@ -66,7 +66,7 @@ export function ProductCard({ product }: { product: Product }) {
             ))}
           </fieldset>
         ) : <span className="card-one-size">{t.oneSize}</span>}
-        <button type="button" className="button button-dark card-add-button" disabled={hasSizeOptions && !size} onClick={handleAdd} aria-label={`${t.addToBag}: ${name}`}>
+        <button type="button" className="button button-dark card-add-button" disabled={(hasSizeOptions && !size) || product.price === null} onClick={handleAdd} aria-label={`${t.addToBag}: ${name}`}>
           <ShoppingCart size={20} />
         </button>
       </div>

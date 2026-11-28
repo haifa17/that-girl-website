@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/site-header'
 import { Footer, Hero, Newsletter, PromiseStrip, SatinAccessories, SatinGallery, SatinInfo, Story } from '@/components/static-sections'
 import { getLocale } from '@/lib/locale.server'
 import { translations } from '@/i18n/translations'
+import { getActiveProducts } from '@/lib/store'
 
 export const metadata: Metadata = {
   title: 'THAT GIRL · Active Lifestyle',
@@ -18,6 +19,10 @@ export const metadata: Metadata = {
 export default async function Page() {
   const locale = await getLocale()
   const t = translations[locale]
+  const products = await getActiveProducts()
+  const shopProducts = products.filter((product) => product.category !== 'Satin Pillowcases' && product.category !== 'Satin Accessories')
+  const pillowcaseProducts = products.filter((product) => product.category === 'Satin Pillowcases')
+  const satinAccessories = products.filter((product) => product.category === 'Satin Accessories')
 
   return (
     <ShopProvider locale={locale}>
@@ -26,18 +31,31 @@ export default async function Page() {
         <SiteHeader />
         <Hero t={t} />
         <PromiseStrip t={t} />
-        <ShopSection />
+        <ShopSection products={shopProducts} />
 
-        <section className="shop-section satin-section" id="satin">
-          <div className="section-heading"><div>
+        <section className="shop-section satin-section" id="satin" aria-labelledby="satin-heading">
+          <header className="satin-intro">
             <span className="eyebrow">THAT GIRL · SATIN SLEEP</span>
-            <h2>{t.satinTitle} <em>{t.satinTitleEmphasis}</em></h2>
+            <h2 id="satin-heading">{t.satinTitle} <em>{t.satinTitleEmphasis}</em></h2>
             <p className="collection-intro">{t.satinIntro}</p>
-          </div></div>
-          <SatinGallery t={t} locale={locale} />
-          <SatinAccessories t={t} />
-          <SatinCustomizer />
-          <SatinInfo t={t} />
+          </header>
+
+          <section className="satin-offers-block" aria-label={t.satinOffersLabel}>
+            <div className="satin-block-heading"><span className="eyebrow">{t.satinOffersLabel}</span></div>
+            {pillowcaseProducts[0] && <SatinGallery t={t} locale={locale} product={pillowcaseProducts[0]} />}
+          </section>
+
+          {pillowcaseProducts.map((product) => <SatinCustomizer key={product.id} product={product} />) }
+
+          <section className="satin-details-block" aria-labelledby="satin-details-heading">
+            <header className="satin-block-heading">
+              <span className="eyebrow">{t.satinDetailsLabel}</span>
+              <h3 id="satin-details-heading">{t.satinBenefitsTitle}</h3>
+            </header>
+            <SatinInfo t={t} />
+          </section>
+
+          <SatinAccessories t={t} products={satinAccessories} />
         </section>
 
         <Story t={t} />

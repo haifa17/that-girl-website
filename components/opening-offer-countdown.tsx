@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-
-export const OPENING_OFFER_ENDS_AT = Date.parse('2026-12-12T23:59:59+01:00')
+import { OPENING_OFFER_ENDS_AT } from '@/lib/shop'
 
 type OpeningOfferCountdownProps = {
   onExpired: () => void

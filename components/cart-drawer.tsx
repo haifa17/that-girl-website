@@ -1,20 +1,24 @@
 'use client'
 
-import { useEffect, type Dispatch, type FormEvent } from 'react'
+import { useEffect, useState, type Dispatch, type FormEvent } from 'react'
 import { ArrowRight, Check, Minus, Plus, X } from 'lucide-react'
-import { CartAction, CartLine, CATEGORY_KEY, formatPrice, isSatin, Locale, SATIN_PRICE, unitPrice } from '@/lib/shop'
+import { CartAction, CartLine, CATEGORY_KEY, DELIVERY_PRICE, formatPrice, isSatin, Locale, satinTotal, unitPrice } from '@/lib/shop'
 
 type Props = {
     lines: CartLine[]; count: number; total: number
     locale: Locale; t: Record<string, any>; offerExpired: boolean
     submitted: boolean
+    orderError: string
+    isSubmitting: boolean
+    orderId: number | null
     dispatch: Dispatch<CartAction>
     onClose: () => void
-    onSubmit: (form: FormData) => void
+    onSubmit: (form: FormData) => Promise<void>
 }
 
-export function CartDrawer({ lines, count, total, locale, t, offerExpired, submitted, dispatch, onClose, onSubmit }: Props) {
+export function CartDrawer({ lines, count, total, locale, t, offerExpired, submitted, orderError, isSubmitting, orderId, dispatch, onClose, onSubmit }: Props) {
     const money = (n: number | null) => formatPrice(n, locale, t.comingSoon)
+    const [checkoutOpen, setCheckoutOpen] = useState(false)
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -35,10 +39,17 @@ export function CartDrawer({ lines, count, total, locale, t, offerExpired, submi
                     <button className="icon-button" onClick={onClose} aria-label={t.closeBag}><X /></button>
                 </div>
 
-                {lines.length === 0 ? (
+                {submitted ? (
+                    <div className="order-success" role="status">
+                        <span className="order-success-icon"><Check size={22} /></span>
+                        <h3>{t.orderReceived}</h3>
+                        <strong>{t.orderReference(orderId ?? 0)}</strong>
+                        <p>{t.checkoutHint}</p>
+                        <button className="button button-dark" onClick={onClose}>{t.keepExploring} <ArrowRight size={16} /></button>
+                    </div>
+                ) : lines.length === 0 ? (
                     <div className="empty-cart">
                         <span className="empty-bow">୨୧</span>
-                        {/* translations: replace emptyBagTitle with emptyBagLine1 / emptyBagLine2 */}
                         <h3>{t.emptyBagLine1}<br />{t.emptyBagLine2}</h3>
                         <button className="button button-dark" onClick={onClose}>{t.keepExploring} <ArrowRight size={16} /></button>
                     </div>
@@ -54,13 +65,9 @@ export function CartDrawer({ lines, count, total, locale, t, offerExpired, submi
                                             <span className="product-category">{t[CATEGORY_KEY[product.category]]}</span>
                                             <h3>{name}</h3>
                                             {size && <span className="cart-line-size">{t.sizeLabel(size)}</span>}
-                                            {customization && (
-                                                <span className="cart-line-size">
-                                                    {t.satinColorLabel}: {customization.color} · {t.satinWidthLabel} × {t.satinLengthLabel}: {customization.width} × {customization.length} cm
-                                                </span>
-                                            )}
+                                            {customization && <span className="cart-line-size">{t.satinColorLabel}: {customization.color} · {t.satinWidthLabel} × {t.satinLengthLabel}: {customization.width} × {customization.length} cm</span>}
                                             <strong>{money(unitPrice(product, offerExpired))}</strong>
-                                            {isSatin(product) && <span className="cart-line-size">{t.satinPairHint(money(SATIN_PRICE.pair))}</span>}
+                                            {isSatin(product) && <span className="cart-line-size">{t.satinPairHint(money(product.price === null ? null : satinTotal(2, product.price)))}</span>}
                                             <div className="quantity">
                                                 <button aria-label={t.removeProduct(name)} onClick={() => dispatch({ type: 'change', key, delta: -1 })}><Minus size={13} /></button>
                                                 <span>{quantity}</span>
@@ -74,18 +81,25 @@ export function CartDrawer({ lines, count, total, locale, t, offerExpired, submi
 
                         <div className="order-area">
                             <div className="total-line"><span>{t.subtotal}</span><strong>{money(total)}</strong></div>
+                            <div className="total-line"><span>{t.delivery}</span><strong>{money(DELIVERY_PRICE)}</strong></div>
+                            <div className="total-line order-grand-total"><span>{t.total}</span><strong>{money(total + DELIVERY_PRICE)}</strong></div>
                             <p className="order-note">{t.deliveryNote}</p>
-                            <form className="order-form" onSubmit={handleSubmit}>
-                                <label>{t.yourName}<input name="name" autoComplete="name" required /></label>
-                                <label>{t.email}<input type="email" name="email" autoComplete="email" required /></label>
-                                <label>{t.phone}<input type="tel" name="phone" autoComplete="tel" required /></label>
-                                <label>{t.address}<textarea name="address" autoComplete="street-address" rows={2} required /></label>
-                                <label>{t.anythingElse} <span className="optional">{t.optional}</span><textarea name="note" rows={2} /></label>
-                                <button className="button button-dark submit-order" type="submit">
-                                    {submitted ? <><Check size={16} /> {t.emailOpened}</> : <>{t.sendOrder} <ArrowRight size={16} /></>}
-                                </button>
-                                <span className="email-hint">{t.emailHint}</span>
-                            </form>
+                            {checkoutOpen ? (
+                                <>
+                                    <h3 className="checkout-title">{t.checkoutTitle}</h3>
+                                    <p className="checkout-hint">{t.checkoutHint}</p>
+                                    <form className="order-form" onSubmit={handleSubmit}>
+                                        <label>{t.yourName}<input name="name" autoComplete="name" minLength={2} maxLength={120} required /></label>
+                                        <label>{t.phone}<input type="tel" name="phone" autoComplete="tel" minLength={5} maxLength={40} required /></label>
+                                        <label>{t.address}<textarea name="address" autoComplete="street-address" rows={2} minLength={5} maxLength={500} required /></label>
+                                        <label>{t.anythingElse} <span className="optional">{t.optional}</span><textarea name="note" rows={2} maxLength={800} /></label>
+                                        {orderError && <p className="admin-form-error" role="alert">{orderError || t.orderError}</p>}
+                                        <button className="button button-dark submit-order" type="submit" disabled={isSubmitting}>
+                                            {isSubmitting ? t.submittingOrder : <>{t.placeOrder} <ArrowRight size={16} /></>}
+                                        </button>
+                                    </form>
+                                </>
+                            ) : <button className="button button-dark submit-order" type="button" onClick={() => setCheckoutOpen(true)}>{t.checkout} <ArrowRight size={16} /></button>}
                         </div>
                     </>
                 )}

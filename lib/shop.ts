@@ -13,6 +13,7 @@ export type Product = {
     category: Category
     price: number | null
     hasSizeOptions?: boolean
+    active?: boolean
     image: string
     gallery?: string[]
     tag?: string
@@ -33,6 +34,9 @@ export type CartLine = {
 export const ORDER_EMAIL = 'that_girl2026@outlook.fr'
 export const EXPIRED_OFFER_SURCHARGE = 10 // DT added to sets once the opening offer ends
 export const SATIN_PRICE = { single: 12, pair: 21 } as const // 1 piece = 12 DT, 2 pieces = 21 DT
+export const SATIN_PAIR_SAVING = SATIN_PRICE.single * 2 - SATIN_PRICE.pair
+export const DELIVERY_PRICE = 9
+export const OPENING_OFFER_ENDS_AT = Date.parse('2026-12-12T23:59:59+01:00')
 export const isSatin = (p: Product) => p.category === 'Satin Pillowcases'
 export const SATIN_LIMITS = { min: 20, max: 300 } as const
 
@@ -82,18 +86,22 @@ export function cartReducer(state: CartLine[], action: CartAction): CartLine[] {
 }
 
 /** Satin is bundle-priced across ALL satin lines (any color/size): every 2 pieces = 21 DT, a leftover piece = 12 DT. */
-export function satinTotal(pieces: number): number {
-    return Math.floor(pieces / 2) * SATIN_PRICE.pair + (pieces % 2) * SATIN_PRICE.single
+export function satinTotal(pieces: number, singlePrice: number = SATIN_PRICE.single): number {
+    return Math.max(0, pieces * singlePrice - Math.floor(pieces / 2) * Math.min(SATIN_PAIR_SAVING, singlePrice * 2))
 }
 
 export function cartTotal(lines: CartLine[], offerExpired: boolean): number {
     let satinPieces = 0
+    let satinBase = 0
     let rest = 0
     for (const l of lines) {
-        if (isSatin(l.product)) satinPieces += l.quantity
-        else rest += (unitPrice(l.product, offerExpired) ?? 0) * l.quantity
+        if (isSatin(l.product)) {
+            satinPieces += l.quantity
+            satinBase += (unitPrice(l.product, offerExpired) ?? 0) * l.quantity
+        } else rest += (unitPrice(l.product, offerExpired) ?? 0) * l.quantity
     }
-    return rest + satinTotal(satinPieces)
+    const bundleDiscount = Math.min(Math.floor(satinPieces / 2) * SATIN_PAIR_SAVING, satinBase)
+    return rest + satinBase - bundleDiscount
 }
 
 /** Maps a category to its translation key — replaces the nested ternaries. */
