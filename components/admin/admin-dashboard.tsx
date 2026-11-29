@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { ArrowDownRight, ArrowRight, ExternalLink, LogOut, PackagePlus, Plus, RefreshCw, ShoppingBag, X } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
@@ -36,11 +36,58 @@ function toDraft(product?: Product): ProductDraft {
 function ProductEditor({ product, categories, onClose, onSave }: { product?: Product; categories: StoreCategory[]; onClose: () => void; onSave: (draft: ProductDraft) => Promise<void> }) {
   const [draft, setDraft] = useState<ProductDraft>(() => toDraft(product))
   const [pending, setPending] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
+  const [uploadError, setUploadError] = useState('')
+  const mainImageInput = useRef<HTMLInputElement>(null)
+  const galleryInput = useRef<HTMLInputElement>(null)
   const update = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => setDraft((current) => ({ ...current, [key]: value }))
+
+  async function uploadImage(file: File) {
+    if (!file.type.startsWith('image/')) throw new Error('Choose an image file.')
+    if (file.size > 8 * 1024 * 1024) throw new Error('Each image must be smaller than 8 MB.')
+    const formData = new FormData()
+    formData.set('file', file)
+    const response = await fetch('/api/admin/upload', { method: 'POST', body: formData })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || 'Could not upload this image.')
+    return result.url as string
+  }
+
+  async function handleMainImage(file?: File) {
+    if (!file) return
+    setUploading(true)
+    setUploadError('')
+    try { update('image', await uploadImage(file)) }
+    catch (cause) { setUploadError(cause instanceof Error ? cause.message : 'Could not upload this image.') }
+    finally { setUploading(false) }
+  }
+
+  async function handleGalleryImages(files: FileList | null) {
+    if (!files?.length) return
+    const remaining = 8 - (draft.gallery?.length ?? 0)
+    if (files.length > remaining) {
+      setUploadError(`You can add up to ${remaining} more ${remaining === 1 ? 'image' : 'images'}.`)
+      return
+    }
+    setUploading(true)
+    setUploadError('')
+    try {
+      const uploaded = await Promise.all(Array.from(files, uploadImage))
+      update('gallery', [...(draft.gallery ?? []), ...uploaded])
+    } catch (cause) {
+      setUploadError(cause instanceof Error ? cause.message : 'Could not upload these images.')
+    } finally {
+      setUploading(false)
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!draft.image) {
+      setError('Choose a product image before saving.')
+      return
+    }
     setPending(true)
     setError('')
     try {
@@ -66,9 +113,24 @@ function ProductEditor({ product, categories, onClose, onSave }: { product?: Pro
             <label>French name<input value={draft.nameFr} onChange={(e) => update('nameFr', e.target.value)} required maxLength={120} /></label>
             <label>Category<select value={draft.category} onChange={(e) => update('category', e.target.value)} required>{categories.map((category) => <option key={category.name} value={category.name}>{category.name}</option>)}</select></label>
             <label>Price (DT)<input type="number" min="0" max="100000" step="0.001" value={draft.price ?? ''} onChange={(e) => update('price', e.target.value === '' ? null : Number(e.target.value))} /></label>
-            <label>Image URL<input type="text" inputMode="url" value={draft.image} onChange={(e) => update('image', e.target.value)} required placeholder="https://… or /images/…" /></label>
+            <div className="admin-upload-field">
+              <span className="admin-upload-label">Product image <span className="admin-field-hint">Required · JPG, PNG, WebP, or GIF · max 8 MB</span></span>
+              <input ref={mainImageInput} className="admin-file-input" type="file" tabIndex={-1} accept="image/jpeg,image/png,image/webp,image/gif,image/avif" aria-label="Choose product image" onChange={(event) => { void handleMainImage(event.target.files?.[0]); event.currentTarget.value = '' }} />
+              <button type="button" className="admin-upload-button" onClick={() => mainImageInput.current?.click()} disabled={uploading}>
+                {draft.image ? <img className="admin-upload-preview" src={draft.image} alt="Selected product" /> : <span className="admin-upload-placeholder">+</span>}
+                <span>{uploading ? 'Uploading image…' : draft.image ? 'Choose a different image' : 'Choose product image'}</span>
+              </button>
+            </div>
             <label>Accent tone<input value={draft.tone} onChange={(e) => update('tone', e.target.value)} required pattern="[a-z-]{2,24}" maxLength={24} /></label>
-            <label>Gallery images <span className="admin-field-hint">One https URL per line, up to 8</span><textarea value={(draft.gallery ?? []).join('\n')} onChange={(e) => update('gallery', e.target.value.split('\n').map((line) => line.trim()).filter(Boolean))} rows={3} /></label>
+            <div className="admin-upload-field admin-gallery-upload">
+              <span className="admin-upload-label">Gallery images <span className="admin-field-hint">Up to 8 images</span></span>
+              <input ref={galleryInput} className="admin-file-input" type="file" tabIndex={-1} accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple aria-label="Choose gallery images" onChange={(event) => { void handleGalleryImages(event.target.files); event.currentTarget.value = '' }} />
+              <div className="admin-gallery-grid">
+                {(draft.gallery ?? []).map((image, index) => <div className="admin-gallery-item" key={`${image}-${index}`}><img src={image} alt={`Gallery image ${index + 1}`} /><button type="button" onClick={() => update('gallery', (draft.gallery ?? []).filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remove gallery image ${index + 1}`}><X size={14} /></button></div>)}
+                {(draft.gallery?.length ?? 0) < 8 && <button type="button" className="admin-gallery-add" onClick={() => galleryInput.current?.click()} disabled={uploading}>{uploading ? 'Uploading…' : '+ Add images'}</button>}
+              </div>
+            </div>
+            {uploadError && <p className="admin-form-error" role="alert">{uploadError}</p>}
             <label>English details <span className="admin-field-hint">One feature per line</span><textarea value={draft.details.join('\n')} onChange={(e) => update('details', e.target.value.split('\n').map((line) => line.trim()).filter(Boolean))} rows={3} /></label>
             <label>French details <span className="admin-field-hint">One feature per line</span><textarea value={draft.detailsFr.join('\n')} onChange={(e) => update('detailsFr', e.target.value.split('\n').map((line) => line.trim()).filter(Boolean))} rows={3} /></label>
             <label>Badge<input value={draft.tag} onChange={(e) => update('tag', e.target.value)} maxLength={50} placeholder="Optional" /></label>
