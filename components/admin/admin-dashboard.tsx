@@ -2,9 +2,9 @@
 
 import { useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { ArrowDownRight, ArrowRight, ExternalLink, LogOut, PackagePlus, RefreshCw, ShoppingBag, X } from 'lucide-react'
+import { ArrowDownRight, ArrowRight, ExternalLink, LogOut, PackagePlus, Plus, RefreshCw, ShoppingBag, X } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
-import type { Product, Category } from '@/lib/shop'
+import type { Product, StoreCategory } from '@/lib/shop'
 import { formatPrice } from '@/lib/shop'
 
 type Order = {
@@ -21,10 +21,9 @@ type Order = {
   createdAt: string
 }
 
-type Props = { initialProducts: Product[]; initialOrders: Order[]; ownerName: string }
+type Props = { initialProducts: Product[]; initialOrders: Order[]; initialCategories: StoreCategory[]; ownerName: string }
 type ProductDraft = Product & { tag: string; active: boolean }
 
-const CATEGORIES: Category[] = ['Coco Set', 'Elora Set', 'Fit Set', 'Leggings', 'Satin Pillowcases', 'Satin Accessories']
 const STATUSES = ['new', 'confirmed', 'shipped', 'completed', 'cancelled']
 const amount = (value: number) => formatPrice(value, 'en', '—')
 
@@ -34,7 +33,7 @@ function toDraft(product?: Product): ProductDraft {
     : { id: 0, name: '', nameFr: '', category: 'Coco Set', price: 0, image: '', gallery: [], tag: '', tone: 'rose', details: [], detailsFr: [], hasSizeOptions: true, active: true }
 }
 
-function ProductEditor({ product, onClose, onSave }: { product?: Product; onClose: () => void; onSave: (draft: ProductDraft) => Promise<void> }) {
+function ProductEditor({ product, categories, onClose, onSave }: { product?: Product; categories: StoreCategory[]; onClose: () => void; onSave: (draft: ProductDraft) => Promise<void> }) {
   const [draft, setDraft] = useState<ProductDraft>(() => toDraft(product))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -65,7 +64,7 @@ function ProductEditor({ product, onClose, onSave }: { product?: Product; onClos
           <div className="admin-form-grid">
             <label>Product name<input value={draft.name} onChange={(e) => update('name', e.target.value)} required maxLength={120} /></label>
             <label>French name<input value={draft.nameFr} onChange={(e) => update('nameFr', e.target.value)} required maxLength={120} /></label>
-            <label>Category<select value={draft.category} onChange={(e) => update('category', e.target.value as Category)}>{CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select></label>
+            <label>Category<select value={draft.category} onChange={(e) => update('category', e.target.value)} required>{categories.map((category) => <option key={category.name} value={category.name}>{category.name}</option>)}</select></label>
             <label>Price (DT)<input type="number" min="0" max="100000" step="0.001" value={draft.price ?? ''} onChange={(e) => update('price', e.target.value === '' ? null : Number(e.target.value))} /></label>
             <label>Image URL<input type="text" inputMode="url" value={draft.image} onChange={(e) => update('image', e.target.value)} required placeholder="https://… or /images/…" /></label>
             <label>Accent tone<input value={draft.tone} onChange={(e) => update('tone', e.target.value)} required pattern="[a-z-]{2,24}" maxLength={24} /></label>
@@ -86,9 +85,13 @@ function ProductEditor({ product, onClose, onSave }: { product?: Product; onClos
   )
 }
 
-export function AdminDashboard({ initialProducts, initialOrders, ownerName }: Props) {
+export function AdminDashboard({ initialProducts, initialOrders, initialCategories, ownerName }: Props) {
   const [products, setProducts] = useState(initialProducts)
   const [orders, setOrders] = useState(initialOrders)
+  const [categories, setCategories] = useState(initialCategories)
+  const [addingCategory, setAddingCategory] = useState(false)
+  const [categoryPending, setCategoryPending] = useState(false)
+  const [categoryError, setCategoryError] = useState('')
   const [tab, setTab] = useState<'orders' | 'products'>('orders')
   const [editing, setEditing] = useState<Product | null | undefined>(undefined)
   const [refreshing, setRefreshing] = useState(false)
@@ -110,6 +113,31 @@ export function AdminDashboard({ initialProducts, initialOrders, ownerName }: Pr
     setNotice(isNew ? 'Product added to your catalog.' : 'Product changes saved.')
   }
 
+  async function createCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const formData = new FormData(form)
+    setCategoryPending(true)
+    setCategoryError('')
+    try {
+      const response = await fetch('/api/admin/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: formData.get('name'), nameFr: formData.get('nameFr') }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Could not add this category.')
+      setCategories((current) => [...current, result.category].sort((a, b) => a.name.localeCompare(b.name)))
+      setNotice(`${result.category.name} category added.`)
+      form.reset()
+      setAddingCategory(false)
+    } catch (cause) {
+      setCategoryError(cause instanceof Error ? cause.message : 'Could not add this category.')
+    } finally {
+      setCategoryPending(false)
+    }
+  }
+
   async function updateStatus(order: Order, status: string) {
     const response = await fetch(`/api/admin/orders/${order.id}`, {
       method: 'PATCH',
@@ -129,7 +157,8 @@ export function AdminDashboard({ initialProducts, initialOrders, ownerName }: Pr
       const result = await response.json()
       setProducts(result.products)
       setOrders(result.orders)
-      setNotice('Orders and catalog are up to date.')
+      setCategories(result.categories)
+      setNotice('Orders, catalog, and categories are up to date.')
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : 'Refresh failed.')
     } finally {
@@ -169,6 +198,16 @@ export function AdminDashboard({ initialProducts, initialOrders, ownerName }: Pr
         ) : (
           <section className="admin-panel" role="tabpanel" aria-label="Products">
             <div className="admin-panel-heading"><div><h2>Product catalog</h2><p>Update names, prices, product details, and storefront visibility.</p></div><button type="button" className="button button-dark admin-add-product" onClick={() => setEditing(null)}><PackagePlus size={16} /> Add product</button></div>
+            <section className="admin-category-manager" aria-labelledby="admin-categories-title">
+              <div className="admin-category-heading"><div><h3 id="admin-categories-title">Categories</h3><p>Categories are available for products and storefront filters.</p></div><button className="admin-secondary-button" type="button" onClick={() => { setAddingCategory((open) => !open); setCategoryError('') }}><Plus size={15} /> {addingCategory ? 'Cancel' : 'Add category'}</button></div>
+              <div className="admin-category-list">{categories.map((category) => <span className="admin-category-chip" key={category.name}>{category.name}<small>{category.nameFr}</small></span>)}</div>
+              {addingCategory && <form className="admin-category-form" onSubmit={createCategory}>
+                <label>English category name<input name="name" required minLength={2} maxLength={80} /></label>
+                <label>French category name<input name="nameFr" required minLength={2} maxLength={80} /></label>
+                {categoryError && <p className="admin-form-error" role="alert">{categoryError}</p>}
+                <button className="button button-dark" type="submit" disabled={categoryPending}>{categoryPending ? 'Adding…' : 'Save category'} <ArrowRight size={15} /></button>
+              </form>}
+            </section>
             {products.length === 0 ? <div className="admin-empty"><PackagePlus size={24} /><h3>Your catalog is empty</h3><p>Add products to make them available in the storefront.</p></div> : <div className="admin-product-list">{products.map((product) => {
               const active = product.active !== false
               return <article className="admin-product-row" key={product.id}><img src={product.image} alt="" /><div className="admin-product-copy"><span>{product.category} · #{product.id}</span><h3>{product.name}</h3><small>{product.nameFr}</small></div><strong>{amount(product.price ?? 0)}</strong><span className={active ? 'admin-product-state is-live' : 'admin-product-state'}>{active ? 'Live' : 'Hidden'}</span><button className="admin-secondary-button" onClick={() => setEditing(product)}>Edit</button></article>
@@ -176,7 +215,7 @@ export function AdminDashboard({ initialProducts, initialOrders, ownerName }: Pr
           </section>
         )}
       </div>
-      {editing !== undefined && <ProductEditor key={editing?.id ?? 'new'} product={editing ?? undefined} onClose={() => setEditing(undefined)} onSave={saveProduct} />}
+      {editing !== undefined && <ProductEditor key={editing?.id ?? 'new'} product={editing ?? undefined} categories={categories} onClose={() => setEditing(undefined)} onSave={saveProduct} />}
     </main>
   )
 }

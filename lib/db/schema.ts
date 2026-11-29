@@ -1,4 +1,4 @@
-import { boolean, bigserial, integer, jsonb, numeric, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, bigserial, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('user', {
   id: text('id').primaryKey(),
@@ -93,3 +93,10 @@ export const storeOrders = pgTable('store_orders', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+export const storeCategories = pgTable('store_categories', {
+  storeId: text('store_id').notNull().default('that-girl'),
+  name: text('name').notNull(),
+  nameFr: text('name_fr').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.storeId, table.name] })])

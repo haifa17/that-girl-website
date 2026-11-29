@@ -2,11 +2,12 @@
 
 import { ArrowRight } from 'lucide-react'
 import OpeningOfferCountdown from '@/components/opening-offer-countdown'
-import { CATEGORY_KEY, FILTERS, formatPrice, unitPrice } from '@/lib/shop'
+import { formatPrice, unitPrice } from '@/lib/shop'
+import type { StoreCategory } from '@/lib/shop'
 import { useShop } from './shop-provider'
 import { ProductCard } from './product-card'
 
-export function ShopSection({ products }: { products: import('@/lib/shop').Product[] }) {
+export function ShopSection({ products, categories }: { products: import('@/lib/shop').Product[]; categories: StoreCategory[] }) {
     const { t, locale, offerExpired, expireOffer, filter, setFilter } = useShop()
     const visible = filter === 'Everything' ? products : products.filter((p) => p.category === filter)
 
@@ -23,11 +24,12 @@ export function ShopSection({ products }: { products: import('@/lib/shop').Produ
             <OpeningOfferCountdown onExpired={expireOffer} locale={locale} />
             <div className="shop-toolbar">
                 <div className="filters" role="group" aria-label={t.filterLabel}>
-                    {FILTERS.map((f) => (
-                        <button key={f} className={filter === f ? 'filter active' : 'filter'} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                            {f === 'Everything' ? t.everything : t[CATEGORY_KEY[f]]}
+                    {['Everything', ...categories.map((category) => category.name)].map((name) => {
+                        const category = categories.find((item) => item.name === name)
+                        return <button key={name} className={filter === name ? 'filter active' : 'filter'} aria-pressed={filter === name} onClick={() => setFilter(name)}>
+                            {name === 'Everything' ? t.everything : locale === 'fr' ? category?.nameFr ?? name : name}
                         </button>
-                    ))}
+                    })}
                 </div>
                 <span className="product-count">{t.productCount(visible.length)}</span>
             </div>

@@ -320,6 +320,20 @@ h1, h2, h3, p { margin-top: 0; }
 .admin-panel-heading h2 { margin: 0 0 6px; color: #503633; font: 500 25px/1.15 'Playfair Display', Georgia, serif; }
 .admin-panel-heading p { font-size: 12px; }
 .admin-add-product { min-height: 42px; gap: 9px; padding: 0 15px; }
+.admin-category-manager { margin: 0 0 22px; padding: 17px; border: 1px solid #eadbd6; background: #fffdfb; }
+.admin-category-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-category-heading h3 { margin: 0 0 4px; color: #503633; font: 500 19px/1.15 'Playfair Display', Georgia, serif; }
+.admin-category-heading p { margin: 0; color: #806d68; font-size: 11px; }
+.admin-category-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+.admin-category-chip { display: flex; flex-direction: column; gap: 3px; padding: 8px 11px; border: 1px solid #eadbd6; border-radius: 2px; background: #fffaf7; color: #654b46; font-size: 11px; font-weight: 600; }
+.admin-category-chip small { color: #9b8882; font-size: 9px; font-weight: 400; }
+.admin-category-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; margin-top: 15px; padding-top: 15px; border-top: 1px solid #f0e5e0; }
+.admin-category-form label { display: flex; flex-direction: column; gap: 6px; color: #654b46; font-size: 11px; font-weight: 600; }
+.admin-category-form input { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid #e5d5cf; outline: none; background: #fffaf7; color: #503b38; font: 400 12px 'DM Sans', sans-serif; }
+.admin-category-form input:focus { border-color: #b78583; box-shadow: 0 0 0 2px #b7858325; }
+.admin-category-form .admin-form-error { grid-column: 1 / -1; }
+.admin-category-form button { min-height: 40px; justify-self: start; padding: 0 14px; }
+@media (max-width: 560px) { .admin-category-manager { padding: 13px; } .admin-category-heading { align-items: flex-start; } .admin-category-form { grid-template-columns: 1fr; } }
 .admin-order-list, .admin-product-list { display: flex; flex-direction: column; gap: 12px; }
 .admin-order-card { padding: 18px; border: 1px solid #eadbd6; background: #fffdfb; }
 .admin-order-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }

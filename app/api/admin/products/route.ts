@@ -3,10 +3,7 @@ import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
 import { storeProducts } from '@/lib/db/schema'
-import { mapStoreProduct } from '@/lib/store'
-import type { Category } from '@/lib/shop'
-
-const CATEGORIES: Category[] = ['Coco Set', 'Elora Set', 'Fit Set', 'Leggings', 'Satin Pillowcases', 'Satin Accessories']
+import { isStoreCategory, mapStoreProduct } from '@/lib/store'
 
 function safeImage(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 1200) return false
@@ -31,7 +28,7 @@ function validate(body: Record<string, unknown>) {
   const tone = typeof body.tone === 'string' ? body.tone.trim() : ''
   const tag = typeof body.tag === 'string' ? body.tag.trim().slice(0, 50) : ''
   if (name.length < 2 || name.length > 120 || nameFr.length < 2 || nameFr.length > 120) return null
-  if (!CATEGORIES.includes(category as Category) || !safeImage(image) || !gallery || gallery.some((url) => !safeImage(url)) || !details || !detailsFr) return null
+  if (category.trim().length < 2 || category.length > 80 || !safeImage(image) || !gallery || gallery.some((url) => !safeImage(url)) || !details || !detailsFr) return null
   if (!/^[a-z-]{2,24}$/.test(tone) || (price !== null && (!Number.isFinite(price) || price < 0 || price > 100000))) return null
   if (typeof body.active !== 'boolean' || typeof body.hasSizeOptions !== 'boolean') return null
   return {
@@ -61,6 +58,7 @@ export async function POST(request: Request) {
   try { body = await request.json() } catch { return NextResponse.json({ error: 'Invalid product details.' }, { status: 400 }) }
   const product = validate(body)
   if (!product) return NextResponse.json({ error: 'Please check the product fields and image URLs.' }, { status: 400 })
+  if (!await isStoreCategory(product.category)) return NextResponse.json({ error: 'Choose a category that exists in your store.' }, { status: 400 })
   try {
     const [created] = await db.insert(storeProducts).values({
       ...product,
