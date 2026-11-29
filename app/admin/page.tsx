@@ -4,7 +4,7 @@ import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
-import { getAdminOrders, getAdminProducts } from '@/lib/store'
+import { getAdminCategories, getAdminOrders, getAdminProducts } from '@/lib/store'
 import { AdminAccess } from '@/components/admin/admin-access'
 import { AdminDashboard } from '@/components/admin/admin-dashboard'
 
@@ -23,6 +23,6 @@ export default async function AdminPage() {
       : <AdminAccess firstAdmin={false} blocked email={session.user.email} />
   }
 
-  const [initialProducts, initialOrders] = await Promise.all([getAdminProducts(), getAdminOrders()])
-  return <AdminDashboard initialProducts={initialProducts} initialOrders={initialOrders} ownerName={session.user.name} />
+  const [initialProducts, initialOrders, initialCategories] = await Promise.all([getAdminProducts(), getAdminOrders(), getAdminCategories()])
+  return <AdminDashboard initialProducts={initialProducts} initialOrders={initialOrders} initialCategories={initialCategories} ownerName={session.user.name} />
 }

@@ -1,8 +1,7 @@
 export type Locale = 'en' | 'fr'
-export type Category = 'Coco Set' | 'Elora Set' | 'Fit Set' | 'Leggings' | 'Satin Pillowcases' | 'Satin Accessories'
-export type Filter = 'Everything' | Exclude<Category, 'Satin Pillowcases' | 'Satin Accessories'>
-
-export const FILTERS: readonly Filter[] = ['Everything', 'Coco Set', 'Elora Set', 'Fit Set', 'Leggings']
+export type Category = string
+export type Filter = string
+export type StoreCategory = { name: string; nameFr: string }
 export const SIZES = ['S', 'M', 'L'] as const
 export type Size = (typeof SIZES)[number]
 
@@ -11,6 +10,7 @@ export type Product = {
     name: string
     nameFr: string
     category: Category
+    categoryFr?: string
     price: number | null
     hasSizeOptions?: boolean
     active?: boolean
@@ -112,7 +112,7 @@ export const CATEGORY_KEY = {
     Leggings: 'leggings',
     'Satin Pillowcases': 'satinPillowcases',
     'Satin Accessories': 'satinAccessories',
-} as const satisfies Record<Category, string>
+} as const satisfies Partial<Record<Category, string>>
 
 export const LOCALE_COOKIE = 'locale'
 export const productImages = (p: Product): string[] =>

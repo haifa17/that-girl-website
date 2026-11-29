@@ -49,7 +49,7 @@ export function ProductCard({ product }: { product: Product }) {
 
       <button type="button" className="product-open" onClick={open} aria-label={openLabel}>
         <div className="product-info">
-          <div><span className="product-category">{t[CATEGORY_KEY[product.category]]}</span><h3>{name}</h3></div>
+          <div><span className="product-category">{locale === 'fr' && product.categoryFr ? product.categoryFr : CATEGORY_KEY[product.category as keyof typeof CATEGORY_KEY] ? t[CATEGORY_KEY[product.category as keyof typeof CATEGORY_KEY]] : product.category}</span><h3>{name}</h3></div>
           <span className="price">{formatPrice(unitPrice(product, offerExpired), locale, t.comingSoon)}</span>
         </div>
       </button>

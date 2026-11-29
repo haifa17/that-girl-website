@@ -3,10 +3,7 @@ import { NextResponse } from 'next/server'
 import { getAdminSession } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
 import { storeProducts } from '@/lib/db/schema'
-import { mapStoreProduct } from '@/lib/store'
-import type { Category } from '@/lib/shop'
-
-const CATEGORIES: Category[] = ['Coco Set', 'Elora Set', 'Fit Set', 'Leggings', 'Satin Pillowcases', 'Satin Accessories']
+import { isStoreCategory, mapStoreProduct } from '@/lib/store'
 
 function validImage(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 1200) return false
@@ -34,7 +31,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const gallery = stringArray(body.gallery, 8)
   const details = stringArray(body.details, 20)
   const detailsFr = stringArray(body.detailsFr, 20)
-  if (name.length < 2 || name.length > 120 || nameFr.length < 2 || nameFr.length > 120 || !CATEGORIES.includes(category as Category)) return NextResponse.json({ error: 'Please check the product names and category.' }, { status: 400 })
+  if (name.length < 2 || name.length > 120 || nameFr.length < 2 || nameFr.length > 120 || category.trim().length < 2 || category.length > 80 || !await isStoreCategory(category)) return NextResponse.json({ error: 'Please check the product names and category.' }, { status: 400 })
   if (!validImage(body.image) || !gallery || gallery.some((url) => !validImage(url)) || !details || !detailsFr || !/^[a-z-]{2,24}$/.test(tone)) return NextResponse.json({ error: 'Please check the product images and details.' }, { status: 400 })
   if (price !== null && (!Number.isFinite(price) || price < 0 || price > 100000)) return NextResponse.json({ error: 'Please enter a valid price.' }, { status: 400 })
   if (typeof body.active !== 'boolean' || typeof body.hasSizeOptions !== 'boolean') return NextResponse.json({ error: 'Invalid product settings.' }, { status: 400 })

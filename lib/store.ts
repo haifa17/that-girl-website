@@ -1,9 +1,9 @@
 import 'server-only'
-import { desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { products as initialProducts, satinEyeMask, satinPillowcase } from '@/data/products'
-import type { Product } from '@/lib/shop'
+import type { Product, StoreCategory } from '@/lib/shop'
 import { db } from '@/lib/db'
-import { storeOrders, storeProducts, type OrderItemSnapshot } from '@/lib/db/schema'
+import { storeCategories, storeOrders, storeProducts, type OrderItemSnapshot } from '@/lib/db/schema'
 
 const STORE_ID = 'that-girl'
 const initialCatalog = [...initialProducts, satinPillowcase, satinEyeMask]
@@ -51,16 +51,37 @@ function mapProduct(row: typeof storeProducts.$inferSelect): Product {
   }
 }
 
+export async function getAdminCategories(): Promise<StoreCategory[]> {
+  return db.select({ name: storeCategories.name, nameFr: storeCategories.nameFr })
+    .from(storeCategories)
+    .where(eq(storeCategories.storeId, STORE_ID))
+    .orderBy(storeCategories.name)
+}
+
+export async function isStoreCategory(name: string) {
+  const [category] = await db.select({ name: storeCategories.name })
+    .from(storeCategories)
+    .where(and(eq(storeCategories.storeId, STORE_ID), eq(storeCategories.name, name)))
+    .limit(1)
+  return Boolean(category)
+}
+
+async function mapProductsWithCategoryNames(rows: (typeof storeProducts.$inferSelect)[]): Promise<Product[]> {
+  const categories = await getAdminCategories()
+  const namesFr = new Map(categories.map((category) => [category.name, category.nameFr]))
+  return rows.map((row) => ({ ...mapProduct(row), categoryFr: namesFr.get(row.category) ?? row.category }))
+}
+
 export async function getActiveProducts() {
   await ensureCatalogSeeded()
   const rows = await db.select().from(storeProducts).where(eq(storeProducts.storeId, STORE_ID)).orderBy(storeProducts.id)
-  return rows.filter((row) => row.active).map(mapProduct)
+  return mapProductsWithCategoryNames(rows.filter((row) => row.active))
 }
 
 export async function getAdminProducts() {
   await ensureCatalogSeeded()
   const rows = await db.select().from(storeProducts).where(eq(storeProducts.storeId, STORE_ID)).orderBy(storeProducts.id)
-  return rows.map(mapProduct)
+  return mapProductsWithCategoryNames(rows)
 }
 
 export async function getAdminOrders() {

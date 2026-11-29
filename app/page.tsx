@@ -7,7 +7,7 @@ import { SiteHeader } from '@/components/site-header'
 import { Footer, Hero, Newsletter, PromiseStrip, SatinAccessories, SatinGallery, SatinInfo, Story } from '@/components/static-sections'
 import { getLocale } from '@/lib/locale.server'
 import { translations } from '@/i18n/translations'
-import { getActiveProducts } from '@/lib/store'
+import { getActiveProducts, getAdminCategories } from '@/lib/store'
 
 export const metadata: Metadata = {
   title: 'THAT GIRL · Active Lifestyle',
@@ -19,7 +19,8 @@ export const metadata: Metadata = {
 export default async function Page() {
   const locale = await getLocale()
   const t = translations[locale]
-  const products = await getActiveProducts()
+  const [products, categories] = await Promise.all([getActiveProducts(), getAdminCategories()])
+  const shopCategories = categories.filter((category) => category.name !== 'Satin Pillowcases' && category.name !== 'Satin Accessories')
   const shopProducts = products.filter((product) => product.category !== 'Satin Pillowcases' && product.category !== 'Satin Accessories')
   const pillowcaseProducts = products.filter((product) => product.category === 'Satin Pillowcases')
   const satinAccessories = products.filter((product) => product.category === 'Satin Accessories')
@@ -31,7 +32,7 @@ export default async function Page() {
         <SiteHeader />
         <Hero t={t} />
         <PromiseStrip t={t} />
-        <ShopSection products={shopProducts} />
+        <ShopSection products={shopProducts} categories={shopCategories} />
 
         <section className="shop-section satin-section" id="satin" aria-labelledby="satin-heading">
           <header className="satin-intro">

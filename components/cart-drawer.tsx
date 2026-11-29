@@ -62,7 +62,7 @@ export function CartDrawer({ lines, count, total, locale, t, offerExpired, submi
                                     <div className="cart-line" key={key}>
                                         <img src={product.image} alt="" />
                                         <div className="line-detail">
-                                            <span className="product-category">{t[CATEGORY_KEY[product.category]]}</span>
+                                            <span className="product-category">{locale === 'fr' && product.categoryFr ? product.categoryFr : CATEGORY_KEY[product.category as keyof typeof CATEGORY_KEY] ? t[CATEGORY_KEY[product.category as keyof typeof CATEGORY_KEY]] : product.category}</span>
                                             <h3>{name}</h3>
                                             {size && <span className="cart-line-size">{t.sizeLabel(size)}</span>}
                                             {customization && <span className="cart-line-size">{t.satinColorLabel}: {customization.color} · {t.satinWidthLabel} × {t.satinLengthLabel}: {customization.width} × {customization.length} cm</span>}
