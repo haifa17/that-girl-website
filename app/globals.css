@@ -88,6 +88,11 @@ h1, h2, h3, p { margin-top: 0; }
 .product-count { color: #9c8984; font-size: 9px; }
 .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 19px; padding-top: 24px; }
 .product-grid.fit-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fit-category-groups { display: flex; flex-direction: column; gap: 42px; }
+.fit-category-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid #eadbd6; }
+.fit-category-heading h3 { margin: 0; color: #503633; font: 500 clamp(21px, 2.5vw, 28px)/1.2 'Playfair Display', Georgia, serif; }
+.fit-category-heading span { color: #9c8984; font-size: 10px; }
+.fit-category-group .product-grid { padding-top: 18px; }
 .product-image { position: relative; aspect-ratio: 2/3; overflow: hidden; background: #f2e6e1; }
 .product-image img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
 .product-card:hover .product-image img { transform: scale(1.035); }

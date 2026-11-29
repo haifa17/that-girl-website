@@ -10,6 +10,17 @@ import { ProductCard } from './product-card'
 export function ShopSection({ products, categories }: { products: import('@/lib/shop').Product[]; categories: StoreCategory[] }) {
     const { t, locale, offerExpired, expireOffer, filter, setFilter } = useShop()
     const visible = filter === 'Everything' ? products : products.filter((p) => p.category === filter)
+    const groupedCategories = filter === 'Everything'
+        ? [...categories, ...products
+            .filter((product) => !categories.some((category) => category.name === product.category))
+            .map((product) => ({ name: product.category, nameFr: product.categoryFr ?? product.category }))
+            .filter((category, index, all) => all.findIndex((item) => item.name === category.name) === index)]
+            .map((category) => ({
+                ...category,
+                products: visible.filter((product) => product.category === category.name),
+            }))
+            .filter((category) => category.products.length > 0)
+        : []
 
     return (
         <section className="shop-section" id="shop">
@@ -33,9 +44,25 @@ export function ShopSection({ products, categories }: { products: import('@/lib/
                 </div>
                 <span className="product-count">{t.productCount(visible.length)}</span>
             </div>
-            <div className="product-grid space-y-8 fit-product-grid">
-                {visible.map((p) => <ProductCard key={p.id} product={p} />)}
-            </div>
+            {filter === 'Everything' ? (
+                <div className="fit-category-groups">
+                    {groupedCategories.map((category) => (
+                        <section className="fit-category-group" key={category.name} aria-labelledby={`category-${category.name}`}>
+                            <header className="fit-category-heading">
+                                <h3 id={`category-${category.name}`}>{locale === 'fr' ? category.nameFr : category.name}</h3>
+                                <span>{t.productCount(category.products.length)}</span>
+                            </header>
+                            <div className="product-grid fit-product-grid">
+                                {category.products.map((product) => <ProductCard key={product.id} product={product} />)}
+                            </div>
+                        </section>
+                    ))}
+                </div>
+            ) : (
+                <div className="product-grid fit-product-grid">
+                    {visible.map((product) => <ProductCard key={product.id} product={product} />)}
+                </div>
+            )}
         </section>
     )
 }
