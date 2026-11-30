@@ -1,6 +1,6 @@
 // Server components: no 'use client', no hooks, no event handlers. `t` is passed from app/page.tsx.
 import { ArrowRight } from 'lucide-react'
-import { formatPrice, Locale, ORDER_EMAIL, Product, satinTotal } from '@/lib/shop'
+import { ORDER_EMAIL, type Product } from '@/lib/shop'
 import Link from 'next/link'
 import { ProductCard } from './product-card'
 
@@ -31,19 +31,6 @@ export function PromiseStrip({ t }: { t: T }) {
     )
 }
 
-export function SatinGallery({ t, locale, product }: { t: T; locale: Locale; product: Product }) {
-    const unit = product.price
-    const pair = unit === null ? null : satinTotal(2, unit)
-    const price = (value: number | null) => formatPrice(value, locale, t.comingSoon)
-    const alternateImage = product.gallery?.[0] ?? product.image
-    return (
-        <div className="satin-offer-grid" aria-label={t.satinOffersLabel}>
-            <figure className="satin-image-card"><img src={alternateImage} alt={t.satinPromoAlt} loading="lazy" /><figcaption>{t.satinOfferOne} <strong className="satin-price">{price(pair)}</strong></figcaption></figure>
-            <figure className="satin-image-card"><img src={product.image} alt={t.satinChampagneAlt} loading="lazy" /><figcaption>{t.satinOfferTwo} <strong className="satin-price">{price(unit)}</strong></figcaption></figure>
-        </div>
-    )
-}
-
 export function SatinAccessories({ t, products }: { t: T; products: Product[] }) {
     if (products.length === 0) return null
     return (
@@ -53,16 +40,6 @@ export function SatinAccessories({ t, products }: { t: T; products: Product[] })
                 {products.map((product) => <ProductCard key={product.id} product={product} />)}
             </div>
         </section>
-    )
-}
-
-export function SatinInfo({ t }: { t: T }) {
-    return (
-        <div className="satin-info-grid" aria-label={t.satinDetailsLabel}>
-            <figure className="satin-image-card"><img src="/images/satin-benefits-arabic.jpeg" alt={t.satinBenefitsAlt} loading="lazy" /></figure>
-            <figure className="satin-image-card"><img src="/images/satin-benefits-french.jpeg" alt={t.satinBenefitsAlt} loading="lazy" /></figure>
-            <figure className="satin-image-card"><img src="/images/satin-pillowcase-texture.jpeg" alt={t.satinTextureAlt} loading="lazy" /></figure>
-        </div>
     )
 }
 

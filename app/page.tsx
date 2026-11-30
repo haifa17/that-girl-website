@@ -4,7 +4,7 @@ import { ShopProvider } from '@/components/shop-provider'
 import { ShopSection } from '@/components/shop-section'
 import { SatinCustomizer } from '@/components/satin-customizer'
 import { SiteHeader } from '@/components/site-header'
-import { Footer, Hero, Newsletter, PromiseStrip, SatinAccessories, SatinGallery, SatinInfo, Story } from '@/components/static-sections'
+import { Footer, Hero, Newsletter, PromiseStrip, SatinAccessories, Story } from '@/components/static-sections'
 import { getLocale } from '@/lib/locale.server'
 import { translations } from '@/i18n/translations'
 import { getActiveProducts, getAdminCategories } from '@/lib/store'
@@ -41,20 +41,7 @@ export default async function Page() {
             <p className="collection-intro">{t.satinIntro}</p>
           </header>
 
-          <section className="satin-offers-block" aria-label={t.satinOffersLabel}>
-            <div className="satin-block-heading"><span className="eyebrow">{t.satinOffersLabel}</span></div>
-            {pillowcaseProducts[0] && <SatinGallery t={t} locale={locale} product={pillowcaseProducts[0]} />}
-          </section>
-
           {pillowcaseProducts.map((product) => <SatinCustomizer key={product.id} product={product} />) }
-
-          <section className="satin-details-block" aria-labelledby="satin-details-heading">
-            <header className="satin-block-heading">
-              <span className="eyebrow">{t.satinDetailsLabel}</span>
-              <h3 id="satin-details-heading">{t.satinBenefitsTitle}</h3>
-            </header>
-            <SatinInfo t={t} />
-          </section>
 
           <SatinAccessories t={t} products={satinAccessories} />
         </section>
