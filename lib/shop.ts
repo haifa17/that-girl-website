@@ -55,7 +55,8 @@ export function unitPrice(product: Product, offerExpired: boolean): number | nul
 
 export function formatPrice(amount: number | null, locale: Locale, comingSoon: string): string {
     if (amount === null) return comingSoon
-    const formatted = amount.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    const fractionDigits = Number.isInteger(amount) ? 0 : 3
+    const formatted = amount.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-US', { minimumFractionDigits: fractionDigits, maximumFractionDigits: 3 })
     return `${formatted} DT`
 }
 
